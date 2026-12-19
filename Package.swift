@@ -10,6 +10,10 @@ let package = Package(
     targets: [
         .target(name: "FlakyTestDetector"),
         .executableTarget(name: "FlakyTestCLI", dependencies: ["FlakyTestDetector"]),
-        .testTarget(name: "FlakyTestDetectorTests", dependencies: ["FlakyTestDetector"])
+        .testTarget(
+            name: "FlakyTestDetectorTests",
+            dependencies: ["FlakyTestDetector"],
+            resources: [.copy("Fixtures")]
+        )
     ]
 )

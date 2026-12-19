@@ -1,0 +1,198 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "example-mac-device",
+      "deviceName": "My Mac",
+      "modelName": "MacBook Pro",
+      "osBuildNumber": "25G83",
+      "osVersion": "26.6.2",
+      "platform": "macOS"
+    },
+    {
+      "architecture": "x86_64",
+      "deviceId": "example-mac-device",
+      "deviceName": "My Mac",
+      "modelName": "MacBook Pro",
+      "osBuildNumber": "25G83",
+      "osVersion": "26.6.2",
+      "platform": "macOS"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.00096s",
+                      "durationInSeconds": 0.000964045524597168,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    },
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.0032s",
+                      "durationInSeconds": 0.0032329559326171875,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.0021s",
+                  "durationInSeconds": 0.0020985007286071777,
+                  "name": "testLogin()",
+                  "nodeIdentifier": "DemoAppTests/testLogin()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/FlakyTestDemo/DemoAppTests/DemoAppTests/testLogin",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.00056s",
+                      "durationInSeconds": 0.000558018684387207,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    },
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.00094s",
+                      "durationInSeconds": 0.000944972038269043,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.00075s",
+                  "durationInSeconds": 0.000751495361328125,
+                  "name": "testPayment()",
+                  "nodeIdentifier": "DemoAppTests/testPayment()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/FlakyTestDemo/DemoAppTests/DemoAppTests/testPayment",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.00071s",
+                      "durationInSeconds": 0.0007089376449584961,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    },
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.00083s",
+                      "durationInSeconds": 0.0008269548416137695,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.00077s",
+                  "durationInSeconds": 0.0007679462432861328,
+                  "name": "testProfile()",
+                  "nodeIdentifier": "DemoAppTests/testProfile()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/FlakyTestDemo/DemoAppTests/DemoAppTests/testProfile",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.00062s",
+                      "durationInSeconds": 0.0006240606307983398,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    },
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.001s",
+                      "durationInSeconds": 0.0010399818420410156,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.00083s",
+                  "durationInSeconds": 0.0008320212364196777,
+                  "name": "testSearch()",
+                  "nodeIdentifier": "DemoAppTests/testSearch()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/FlakyTestDemo/DemoAppTests/DemoAppTests/testSearch",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.00055s",
+                      "durationInSeconds": 0.0005459785461425781,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    },
+                    {
+                      "details": "macOS 26.6.2",
+                      "duration": "0.0008s",
+                      "durationInSeconds": 0.0007970333099365234,
+                      "name": "MacBook Pro",
+                      "nodeIdentifier": "example-mac-device",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.00067s",
+                  "durationInSeconds": 0.0006715059280395508,
+                  "name": "testSettings()",
+                  "nodeIdentifier": "DemoAppTests/testSettings()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/FlakyTestDemo/DemoAppTests/DemoAppTests/testSettings",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "DemoAppTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/FlakyTestDemo/DemoAppTests/DemoAppTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "DemoAppTests",
+          "nodeIdentifierURL": "test://com.apple.xcode/FlakyTestDemo/DemoAppTests",
+          "nodeType": "Unit test bundle",
+          "result": "Passed"
+        }
+      ],
+      "name": "FlakyTestDemo",
+      "nodeType": "Test Plan",
+      "result": "Passed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

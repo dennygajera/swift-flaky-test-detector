@@ -3,11 +3,11 @@ import FlakyTestDetector
 
 struct HTMLReportInput {
     let name: String
-    let outcomesByTest: [String: OutcomeCounts]
+    let outcomesByTest: [TestGroupKey: OutcomeCounts]
 
     init(name: String, report: AnalysisReport) {
         self.name = name
-        outcomesByTest = Dictionary(uniqueKeysWithValues: report.tests.map { ($0.testID, $0.outcomes) })
+        outcomesByTest = Dictionary(uniqueKeysWithValues: report.tests.map { ($0.key, $0.outcomes) })
     }
 }
 
@@ -24,11 +24,11 @@ enum HTMLReport {
         let notice: String
         let noticeClass: String
         if flakyTests > 0 {
-            notice = "\(flakyTests) \(flakyTests == 1 ? "test has" : "tests have") both passing and failing outcomes."
+            notice = "\(flakyTests) \(flakyTests == 1 ? "test group has" : "test groups have") both passing and failing outcomes."
             noticeClass = "warning"
         } else if report.count(.consistentlyFailing) > 0 {
             let failing = report.count(.consistentlyFailing)
-            notice = "\(failing) consistently failing \(failing == 1 ? "test was" : "tests were") detected."
+            notice = "\(failing) consistently failing \(failing == 1 ? "test group was" : "test groups were") detected."
             noticeClass = "warning"
         } else if report.count(.insufficientData) == report.tests.count {
             notice = "More completed attempts are needed to classify test stability."
@@ -55,21 +55,21 @@ enum HTMLReport {
             <div class="page-heading">
               <div>
                 <h1>Test stability report</h1>
-                <p>\(inputs.count) result \(inputs.count == 1 ? "file" : "files") · Minimum \(report.minimumRuns) completed attempts per test</p>
+                <p>\(inputs.count) result \(inputs.count == 1 ? "file" : "files") · Minimum \(report.minimumRuns) completed attempts per group · Grouped by environment\(report.groupByCommit ? " and commit" : "")</p>
               </div>
               <a class="jump-link" href="#test-details">View tests &#8595;</a>
             </div>
             <div class="notice \(noticeClass)"><span class="notice-dot"></span><span>\(notice)</span></div>
             <section class="metrics" aria-label="Key metrics">
-              \(metric("Total tests", "\(report.tests.count)", "\(outcomes.total) observed attempts"))
-              \(metric("Flaky tests", "\(flakyTests)", "Mixed pass and fail outcomes", tone: flakyTests > 0 ? "amber" : "green"))
-              \(metric("Stable passing", "\(consistentlyPassing)", "Every completed attempt passed", tone: "green"))
+              \(metric("Total tests", "\(report.uniqueTestCount)", "\(report.tests.count) groups · \(outcomes.total) attempts"))
+              \(metric("Flaky groups", "\(flakyTests)", "Mixed pass and fail outcomes", tone: flakyTests > 0 ? "amber" : "green"))
+              \(metric("Stable passing groups", "\(consistentlyPassing)", "Every completed attempt passed", tone: "green"))
               \(metric("Pass rate", rate(outcomes.passRate), "\(outcomes.passed) passed · \(outcomes.failed) failed"))
             </section>
             <div class="overview">
               <section class="panel">
                 <h2>Test classifications</h2>
-                <p class="panel-subtitle">Distribution of \(report.tests.count) unique tests</p>
+                <p class="panel-subtitle">Distribution of \(report.tests.count) test groups</p>
                 <div class="distribution">
                   \(classificationRows(report))
                 </div>
@@ -90,8 +90,8 @@ enum HTMLReport {
             \(inputs.count > 1 ? inputHistory(report, inputs: inputs) : "")
             <section class="panel detail-panel" id="test-details">
               <div class="section-heading">
-                <div><h2>Test details</h2><p class="panel-subtitle">Flaky tests appear first, followed by consistently failing, passing and insufficient-data tests.</p></div>
-                <span class="total-label">\(report.tests.count) tests</span>
+                <div><h2>Test details</h2><p class="panel-subtitle">Each row represents a test in one recorded execution environment.</p></div>
+                <span class="total-label">\(report.tests.count) groups</span>
               </div>
               <div class="table-scroll">
                 <table>
@@ -128,7 +128,7 @@ enum HTMLReport {
             return """
             <div class="distribution-row">
               <div><span class="legend-dot \(classification.rawValue)"></span><span>\(classification.label)</span><strong>\(count)</strong></div>
-              <progress class="bar \(classification.rawValue)" value="\(count)" max="\(maximum)" aria-label="\(classification.label): \(count) of \(report.tests.count) tests"></progress>
+              <progress class="bar \(classification.rawValue)" value="\(count)" max="\(maximum)" aria-label="\(classification.label): \(count) of \(report.tests.count) groups"></progress>
             </div>
             """
         }.joined(separator: "\n")
@@ -138,7 +138,7 @@ enum HTMLReport {
         let outcomes = test.outcomes
         return """
         <tr>
-          <th scope="row">\(testLabel(test.testID))</th>
+          <th scope="row">\(testLabel(test))</th>
           <td><span class="badge \(test.classification.rawValue)">\(test.classification.label)</span></td>
           <td class="count passed">\(outcomes.passed)</td>
           <td class="count \(outcomes.failed > 0 ? "failed" : "")">\(outcomes.failed)</td>
@@ -149,13 +149,20 @@ enum HTMLReport {
         """
     }
 
-    private static func testLabel(_ identifier: String) -> String {
-        guard let separator = identifier.lastIndex(of: "/") else {
-            return "<span class=\"test-name\">\(escape(identifier))</span>"
+    private static func testLabel(_ test: TestSummary) -> String {
+        let identifier = test.testID
+        let label: String
+        if let separator = identifier.lastIndex(of: "/") {
+            let name = String(identifier[identifier.index(after: separator)...])
+            let suite = String(identifier[..<separator])
+            label = "<span class=\"test-name\">\(escape(name))</span><span class=\"suite-name\">\(escape(suite))</span>"
+        } else {
+            label = "<span class=\"test-name\">\(escape(identifier))</span>"
         }
-        let name = String(identifier[identifier.index(after: separator)...])
-        let suite = String(identifier[..<separator])
-        return "<span class=\"test-name\">\(escape(name))</span><span class=\"suite-name\">\(escape(suite))</span>"
+        let environment = test.environment.map { escape($0.label) } ?? "Environment not recorded"
+        let commits = test.environment?.commitSHA == nil && !test.observedCommits.isEmpty
+            ? "<span class=\"suite-name\">Observed commits: \(escape(test.observedCommits.joined(separator: ", ")))</span>" : ""
+        return label + "<span class=\"environment-name\">\(environment)</span>" + commits
     }
 
     private static func inputHistory(_ report: AnalysisReport, inputs: [HTMLReportInput]) -> String {
@@ -165,9 +172,9 @@ enum HTMLReport {
         }.joined()
         let rows = report.tests.map { test in
             let cells = inputs.map { input in
-                historyCell(input.outcomesByTest[test.testID])
+                historyCell(input.outcomesByTest[test.key])
             }.joined()
-            return "<tr><th scope=\"row\">\(testLabel(test.testID))</th>\(cells)</tr>"
+            return "<tr><th scope=\"row\">\(testLabel(test))</th>\(cells)</tr>"
         }.joined()
         return """
         <section class="panel detail-panel">
@@ -281,7 +288,8 @@ enum HTMLReport {
     tbody tr:nth-child(even) { background: #fafbfd; }
     tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
     .test-name { display: block; font-weight: 650; font-size: 13px; overflow-wrap: anywhere; }
-    .suite-name, .input-name { display: block; font-size: 11px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+    .suite-name, .input-name, .environment-name { display: block; font-size: 11px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+    .environment-name { max-width: 370px; margin-top: 4px; line-height: 1.4; }
     .badge, .run-state { display: inline-block; padding: 4px 8px; border-radius: 5px; white-space: nowrap; font-size: 11px; font-weight: 700; }
     .badge.flaky, .run-state.mixed { background: #fff0d7; color: #8a5108; }
     .badge.consistentlyPassing, .run-state.passed { background: #e2f4e9; color: #156341; }

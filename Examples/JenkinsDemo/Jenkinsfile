@@ -116,7 +116,7 @@ pipeline {
                     set -- "$@" "$current"
                     source/.build/release/flaky-test-detector "$@" > reports/flaky-report.txt
                     source/.build/release/flaky-test-detector --format json "$@" > reports/flaky-report.json
-                    source/.build/release/flaky-test-detector --format html --html-stylesheet reports/flaky-report.css "$@" > reports/flaky-report.html
+                    source/.build/release/flaky-test-detector --format html --html-stylesheet reports/flaky-report.css --output reports/flaky-report.html "$@"
                     cat reports/flaky-report.txt
                 '''
                 archiveArtifacts artifacts: 'reports/flaky-report.txt,reports/flaky-report.json,reports/flaky-report.html,reports/flaky-report.css'

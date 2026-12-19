@@ -27,7 +27,10 @@ public struct OutcomeCounts: Encodable {
     public let failureRate: Double?
 
     init(results: [TestResult]) {
-        let counts = Dictionary(grouping: results, by: \.status).mapValues(\.count)
+        var counts: [TestStatus: Int] = [:]
+        for result in results {
+            counts[result.status, default: 0] += 1
+        }
         passed = counts[.passed, default: 0]
         failed = counts[.failed, default: 0]
         skipped = counts[.skipped, default: 0]
@@ -39,20 +42,51 @@ public struct OutcomeCounts: Encodable {
     }
 }
 
+public struct TestGroupKey: Hashable {
+    public let testID: String
+    public let environment: TestEnvironment?
+}
+
 public struct TestSummary: Encodable {
     public let testID: String
+    public let environment: TestEnvironment?
     public let classification: Classification
     public let outcomes: OutcomeCounts
+    public let observedCommits: [String]
+    public let firstExecution: Date?
+    public let lastExecution: Date?
+    public let averageDuration: Double?
+
+    public var key: TestGroupKey {
+        TestGroupKey(testID: testID, environment: environment)
+    }
+
+    init(key: TestGroupKey, classification: Classification, outcomes: OutcomeCounts, attempts: [TestResult]) {
+        testID = key.testID
+        environment = key.environment
+        self.classification = classification
+        self.outcomes = outcomes
+        observedCommits = Set(attempts.compactMap { normalized($0.environment?.commitSHA) }).sorted()
+        let timestamps = attempts.compactMap(\.timestamp)
+        firstExecution = timestamps.min()
+        lastExecution = timestamps.max()
+        let durations = attempts.compactMap(\.duration)
+        averageDuration = durations.isEmpty ? nil : durations.reduce(0, +) / Double(durations.count)
+    }
 }
 
 public struct AnalysisReport: Encodable {
     public let minimumRuns: Int
+    public let groupByCommit: Bool
+    public let uniqueTestCount: Int
     public let outcomes: OutcomeCounts
     public let tests: [TestSummary]
     public let classificationCounts: [String: Int]
 
-    init(minimumRuns: Int, outcomes: OutcomeCounts, tests: [TestSummary]) {
+    init(minimumRuns: Int, groupByCommit: Bool, outcomes: OutcomeCounts, tests: [TestSummary]) {
         self.minimumRuns = minimumRuns
+        self.groupByCommit = groupByCommit
+        uniqueTestCount = Set(tests.map(\.testID)).count
         self.outcomes = outcomes
         self.tests = tests
         let distribution = Dictionary(grouping: tests, by: \.classification).mapValues(\.count)
@@ -72,14 +106,22 @@ public struct AnalysisReport: Encodable {
 
 public struct FlakinessAnalyzer {
     public let minimumRuns: Int
+    public let groupByCommit: Bool
 
-    public init(minimumRuns: Int = 2) {
+    public init(minimumRuns: Int = 2, groupByCommit: Bool = false) {
         precondition(minimumRuns >= 2, "At least two completed runs are required.")
         self.minimumRuns = minimumRuns
+        self.groupByCommit = groupByCommit
     }
 
     public func analyze(_ results: [TestResult]) -> AnalysisReport {
-        let summaries = Dictionary(grouping: results, by: \.testID).map { testID, attempts in
+        let groups = Dictionary(grouping: results) { result in
+            TestGroupKey(
+                testID: result.testID,
+                environment: result.environment?.groupingEnvironment(includeCommit: groupByCommit)
+            )
+        }
+        let summaries = groups.map { key, attempts in
             let outcomes = OutcomeCounts(results: attempts)
             let classification: Classification
             if outcomes.completed < minimumRuns {
@@ -91,12 +133,20 @@ public struct FlakinessAnalyzer {
             } else {
                 classification = .consistentlyPassing
             }
-            return TestSummary(testID: testID, classification: classification, outcomes: outcomes)
+            return TestSummary(key: key, classification: classification, outcomes: outcomes, attempts: attempts)
         }
 
         let ordered = Classification.allCases.flatMap { classification in
-            summaries.filter { $0.classification == classification }.sorted { $0.testID < $1.testID }
+            summaries.filter { $0.classification == classification }.sorted { first, second in
+                if first.testID != second.testID { return first.testID < second.testID }
+                return (first.environment?.sortValues ?? []).lexicographicallyPrecedes(second.environment?.sortValues ?? [])
+            }
         }
-        return AnalysisReport(minimumRuns: minimumRuns, outcomes: OutcomeCounts(results: results), tests: ordered)
+        return AnalysisReport(
+            minimumRuns: minimumRuns,
+            groupByCommit: groupByCommit,
+            outcomes: OutcomeCounts(results: results),
+            tests: ordered
+        )
     }
 }

@@ -63,6 +63,8 @@ Open a completed build and view **Test Result** for the individual XCTest outcom
 
 The **Analyze Flakiness** stage restores the archived Xcode bundles from the previous nine builds, including unstable builds, then passes the current and restored bundles to the Swift CLI. No Jenkins API calls are made by the detector.
 
+The report groups test attempts by their recorded execution environment. Use the same Mac and Xcode test configuration throughout the recording so that the deliberately changed Login outcomes belong to the same group.
+
 ## Run the demo project locally
 
 Open this directory as a Swift package in Xcode, or edit the five Boolean constants in [DemoOutcomes.swift](Sources/DemoApp/DemoOutcomes.swift) and run:

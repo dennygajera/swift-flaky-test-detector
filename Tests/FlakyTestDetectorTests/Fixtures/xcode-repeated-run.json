@@ -1,0 +1,206 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "example-mac-device",
+      "deviceName": "My Mac",
+      "modelName": "MacBook Pro",
+      "osBuildNumber": "25G83",
+      "osVersion": "26.6.2",
+      "platform": "macOS"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "duration": "0.001s",
+                      "durationInSeconds": 0.0010079145431518555,
+                      "name": "Repetition 1",
+                      "nodeIdentifier": "1",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    },
+                    {
+                      "duration": "0.00072s",
+                      "durationInSeconds": 0.0007200241088867188,
+                      "name": "Repetition 2",
+                      "nodeIdentifier": "2",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.00086s",
+                  "durationInSeconds": 0.0008639693260192871,
+                  "name": "testClassifiesRepeatedOutcomesAndCalculatesRates()",
+                  "nodeIdentifier": "FlakyTestDetectorTests/testClassifiesRepeatedOutcomesAndCalculatesRates()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/swift-flaky-test-detector/FlakyTestDetectorTests/FlakyTestDetectorTests/testClassifiesRepeatedOutcomesAndCalculatesRates",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "duration": "0.00086s",
+                      "durationInSeconds": 0.0008569955825805664,
+                      "name": "Repetition 1",
+                      "nodeIdentifier": "1",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    },
+                    {
+                      "duration": "0.00054s",
+                      "durationInSeconds": 0.0005419254302978516,
+                      "name": "Repetition 2",
+                      "nodeIdentifier": "2",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.0007s",
+                  "durationInSeconds": 0.000699460506439209,
+                  "name": "testDecodesCodableHistory()",
+                  "nodeIdentifier": "FlakyTestDetectorTests/testDecodesCodableHistory()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/swift-flaky-test-detector/FlakyTestDetectorTests/FlakyTestDetectorTests/testDecodesCodableHistory",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "duration": "0.00052s",
+                      "durationInSeconds": 0.0005199909210205078,
+                      "name": "Repetition 1",
+                      "nodeIdentifier": "1",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    },
+                    {
+                      "duration": "0.00057s",
+                      "durationInSeconds": 0.0005699396133422852,
+                      "name": "Repetition 2",
+                      "nodeIdentifier": "2",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.00054s",
+                  "durationInSeconds": 0.0005449652671813965,
+                  "name": "testMinimumRunsAppliesToCompletedAttempts()",
+                  "nodeIdentifier": "FlakyTestDetectorTests/testMinimumRunsAppliesToCompletedAttempts()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/swift-flaky-test-detector/FlakyTestDetectorTests/FlakyTestDetectorTests/testMinimumRunsAppliesToCompletedAttempts",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "duration": "0.00056s",
+                      "durationInSeconds": 0.0005559921264648438,
+                      "name": "Repetition 1",
+                      "nodeIdentifier": "1",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    },
+                    {
+                      "duration": "0.00049s",
+                      "durationInSeconds": 0.00048804283142089844,
+                      "name": "Repetition 2",
+                      "nodeIdentifier": "2",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.00052s",
+                  "durationInSeconds": 0.0005220174789428711,
+                  "name": "testRatesAreUnavailableWhenOnlyIgnoredOutcomesExist()",
+                  "nodeIdentifier": "FlakyTestDetectorTests/testRatesAreUnavailableWhenOnlyIgnoredOutcomesExist()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/swift-flaky-test-detector/FlakyTestDetectorTests/FlakyTestDetectorTests/testRatesAreUnavailableWhenOnlyIgnoredOutcomesExist",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "duration": "0.00075s",
+                      "durationInSeconds": 0.0007510185241699219,
+                      "name": "Repetition 1",
+                      "nodeIdentifier": "1",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    },
+                    {
+                      "duration": "0.00066s",
+                      "durationInSeconds": 0.000659942626953125,
+                      "name": "Repetition 2",
+                      "nodeIdentifier": "2",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.00071s",
+                  "durationInSeconds": 0.0007054805755615234,
+                  "name": "testXcodeRepetitionsDoNotDoubleCountAggregateOrDiagnosticNodes()",
+                  "nodeIdentifier": "FlakyTestDetectorTests/testXcodeRepetitionsDoNotDoubleCountAggregateOrDiagnosticNodes()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/swift-flaky-test-detector/FlakyTestDetectorTests/FlakyTestDetectorTests/testXcodeRepetitionsDoNotDoubleCountAggregateOrDiagnosticNodes",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "duration": "0.00054s",
+                      "durationInSeconds": 0.0005429983139038086,
+                      "name": "Repetition 1",
+                      "nodeIdentifier": "1",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    },
+                    {
+                      "duration": "0.00069s",
+                      "durationInSeconds": 0.0006890296936035156,
+                      "name": "Repetition 2",
+                      "nodeIdentifier": "2",
+                      "nodeType": "Repetition",
+                      "result": "Passed"
+                    }
+                  ],
+                  "duration": "0.00062s",
+                  "durationInSeconds": 0.0006160140037536621,
+                  "name": "testXcodeTablesKeepParameterizedCasesSeparate()",
+                  "nodeIdentifier": "FlakyTestDetectorTests/testXcodeTablesKeepParameterizedCasesSeparate()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/swift-flaky-test-detector/FlakyTestDetectorTests/FlakyTestDetectorTests/testXcodeTablesKeepParameterizedCasesSeparate",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "FlakyTestDetectorTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/swift-flaky-test-detector/FlakyTestDetectorTests/FlakyTestDetectorTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "FlakyTestDetectorTests",
+          "nodeIdentifierURL": "test://com.apple.xcode/swift-flaky-test-detector/FlakyTestDetectorTests",
+          "nodeType": "Unit test bundle",
+          "result": "Passed"
+        }
+      ],
+      "name": "swift-flaky-test-detector",
+      "nodeType": "Test Plan",
+      "result": "Passed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

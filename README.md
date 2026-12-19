@@ -55,7 +55,53 @@ One array element represents one attempt. Use a stable, unique test identifier a
 
 Supported statuses are `passed`, `failed`, `skipped` and `expectedFailure`. Multiple files are combined into one history, so each input should contain distinct attempts.
 
+### Execution environment and commit metadata
+
+Every result can optionally include execution metadata. Existing JSON containing only `testID` and `status` is still supported.
+
+```json
+[
+  {
+    "testID": "LoginTests/testSignIn",
+    "status": "passed",
+    "duration": 0.42,
+    "timestamp": "2026-06-01T09:30:00.000Z",
+    "environment": {
+      "deviceName": "iPhone 15",
+      "osVersion": "18.0",
+      "configuration": "Debug",
+      "commitSHA": "abc123"
+    }
+  }
+]
+```
+
+Duration is measured in seconds. Timestamps use ISO 8601. When provided, optional `deviceID`, `deviceModel`, `platform`, `architecture`, `testPlan`, `configurationID` and `osBuildNumber` are also retained.
+
+Xcode imports automatically extract available device, OS, architecture, test plan and configuration metadata. Native result bundles also supply the test-run start timestamp, when available, and individual attempt durations. Exported test-results JSON supplies durations and destination metadata but may omit timestamps. Ambiguous aggregate results or indistinguishable destinations are rejected. Collect a separate result bundle for each destination in this case.
+
+Supply commit metadata in JSON or attach the historical commit SHA to each input from CI. Xcode's test-results export supplies environment metadata independently of source revision information.
+
+```sh
+swift run flaky-test-detector --group-by-commit --commit-sha abc123 run-1.xcresult --commit-sha abc123 run-2.xcresult --commit-sha def456 run-3.xcresult
+```
+
+### Environment-aware analysis
+
+By default, each test is analyzed independently for every combination of recorded device identity, OS version, configuration and other execution environment fields. This prevents consistent failures on a particular destination from being combined with passing attempts on another destination.
+
+| Test | Device | Passing attempts | Failing attempts | Classification |
+| --- | --- | ---: | ---: | --- |
+| testSignIn | iPhone 15 | 100 | 0 | Consistently passing |
+| testSignIn | iPhone 16 | 0 | 100 | Consistently failing |
+
+The overall failure rate in this example is 50%, with zero flaky groups. Missing metadata forms its own group. Available device IDs are used to avoid merging distinct physical or simulator instances. If simulator identifiers change between runs, provide stable environment identifiers in JSON when deliberately comparing equivalent destinations.
+
+Enable `--group-by-commit` to add the commit SHA to each group and avoid combining a regression on a new revision with earlier successful runs. Unknown commits remain in a separate group. Supply the actual commit SHA for each historical input to benefit from this option.
+
 ## How it detects flakiness
+
+Classifications apply to a test within a single recorded environment, optionally within a single commit.
 
 | Classification | Criteria |
 | --- | --- |
@@ -64,7 +110,7 @@ Supported statuses are `passed`, `failed`, `skipped` and `expectedFailure`. Mult
 | Consistently passing | Every completed attempt passed, with enough completed attempts. |
 | Insufficient data | Fewer completed attempts than the configured minimum. |
 
-The default minimum is two completed attempts. Skips and expected failures appear in the report but are excluded from the rate denominator and completed attempt count.
+The default minimum is two completed attempts per group. Skips and expected failures appear in the report but are excluded from the rate denominator and completed attempt count.
 
 - Pass rate = passes / (passes + failures) × 100
 - Failure rate = failures / (passes + failures) × 100
@@ -85,7 +131,7 @@ swift run flaky-test-detector --min-runs 3 --format json --fail-on-flaky run-1.j
 | 1 | Flaky tests detected when `--fail-on-flaky` is enabled. |
 | 2 | Invalid input or error reading results. |
 
-JSON output includes aggregate and per-test outcome counts, percentage rates, classifications and the configured minimum. Rates are omitted when no pass or failure is present.
+JSON output includes aggregate and per-group outcome counts, unique test count, environment metadata, observed commits, first and last recorded execution timestamps, average duration in seconds, classifications and the configured minimum. Rates are omitted when no pass or failure is present. Classification counts represent test groups.
 
 For a visual report that can be opened in a browser, use HTML output:
 
@@ -93,13 +139,14 @@ For a visual report that can be opened in a browser, use HTML output:
 swift run flaky-test-detector --format html run-1.xcresult run-2.xcresult > flaky-report.html
 ```
 
-The HTML report includes a summary dashboard, test classifications, failure-rate bars and a run-by-run outcome table. It is self-contained and requires no JavaScript or external services. For CI servers that restrict inline styles, generate the stylesheet alongside the report:
+The HTML report includes a summary dashboard, test classifications, failure-rate bars and a run-by-run outcome table. It is self-contained and requires no JavaScript or external services. For CI servers that restrict inline styles, use an external stylesheet. The `--output` option computes its link relative to the report, even when the files are stored in different directories:
 
 ```sh
-swift run flaky-test-detector --format html --html-stylesheet flaky-report.css run-1.xcresult run-2.xcresult > flaky-report.html
+mkdir -p reports assets
+swift run flaky-test-detector --format html --output reports/flaky-report.html --html-stylesheet assets/flaky-report.css run-1.xcresult run-2.xcresult
 ```
 
-Archive both files in the same directory so the browser can load the stylesheet.
+Retain both files with their relative directory structure so the browser can load the stylesheet. When redirecting HTML from standard output, the detector assumes an external stylesheet is beside the HTML file.
 
 Use `swift run flaky-test-detector --help` for all options.
 
@@ -113,4 +160,4 @@ Try the [five-test Jenkins demo](Examples/JenkinsDemo/README.md) to see a real b
 swift test
 ```
 
-The package separates the Codable test result model, result import, flakiness analysis, and CLI. GitHub Actions builds and tests the package on macOS.
+The package separates the Codable test result model, result import, flakiness analysis, and CLI. GitHub Actions builds and tests the package on macOS. Tests cover invalid inputs, different environments and commits, duplicate paths, exit codes, HTML escaping, stylesheet paths, a 100,000-attempt dataset, and sanitized exports from actual Xcode runs.
