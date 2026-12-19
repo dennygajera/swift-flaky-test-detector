@@ -1,0 +1,15 @@
+name: Swift CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test detector
+        run: swift test
+      - name: Run example
+        run: swift run flaky-test-detector Examples/test-results.json

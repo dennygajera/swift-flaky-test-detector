@@ -1,0 +1,14 @@
+[
+  { "testID": "CheckoutTests/testPayment", "status": "passed" },
+  { "testID": "CheckoutTests/testPayment", "status": "failed" },
+  { "testID": "CheckoutTests/testPayment", "status": "passed" },
+  { "testID": "AccountTests/testProfile", "status": "passed" },
+  { "testID": "AccountTests/testProfile", "status": "passed" },
+  { "testID": "AccountTests/testProfile", "status": "passed" },
+  { "testID": "SearchTests/testResults", "status": "failed" },
+  { "testID": "SearchTests/testResults", "status": "failed" },
+  { "testID": "SearchTests/testResults", "status": "failed" },
+  { "testID": "LoginTests/testPasswordReset", "status": "passed" },
+  { "testID": "LoginTests/testPasswordReset", "status": "skipped" },
+  { "testID": "LoginTests/testPasswordReset", "status": "expectedFailure" }
+]

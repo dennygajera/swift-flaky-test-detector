@@ -1,0 +1,136 @@
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        skipDefaultCheckout()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    parameters {
+        string(name: 'LOCAL_SOURCE_PATH', defaultValue: '', description: 'Repository path on this Mac for the local demo. Leave empty when using Pipeline from SCM.')
+        booleanParam(name: 'LOGIN', defaultValue: true, description: 'Pass testLogin')
+        booleanParam(name: 'PAYMENT', defaultValue: true, description: 'Pass testPayment')
+        booleanParam(name: 'SEARCH', defaultValue: true, description: 'Pass testSearch')
+        booleanParam(name: 'PROFILE', defaultValue: true, description: 'Pass testProfile')
+        booleanParam(name: 'SETTINGS', defaultValue: true, description: 'Pass testSettings')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                deleteDir()
+                dir('source') {
+                    script {
+                        if (params.LOCAL_SOURCE_PATH?.trim()) {
+                            withEnv(["DEMO_SOURCE=${params.LOCAL_SOURCE_PATH}"]) {
+                                sh '''
+                                    test -f "$DEMO_SOURCE/Examples/JenkinsDemo/Package.swift"
+                                    cp "$DEMO_SOURCE/Package.swift" .
+                                    cp -R "$DEMO_SOURCE/Sources" .
+                                    cp -R "$DEMO_SOURCE/Tests" .
+                                    mkdir -p Examples/JenkinsDemo
+                                    cp "$DEMO_SOURCE/Examples/JenkinsDemo/Package.swift" Examples/JenkinsDemo/
+                                    cp -R "$DEMO_SOURCE/Examples/JenkinsDemo/Sources" Examples/JenkinsDemo/
+                                    cp -R "$DEMO_SOURCE/Examples/JenkinsDemo/Tests" Examples/JenkinsDemo/
+                                    cp -R "$DEMO_SOURCE/Examples/JenkinsDemo/ci" Examples/JenkinsDemo/
+                                '''
+                            }
+                        } else {
+                            checkout scm
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                script {
+                    env.DEMO_DERIVED_DATA = sh(returnStdout: true, script: '''
+                        temp_root="${TMPDIR:-/tmp}"
+                        mktemp -d "${temp_root%/}/flaky-test-demo.XXXXXX"
+                    ''').trim()
+                }
+                sh '''
+                    mkdir -p reports history
+                    sh source/Examples/JenkinsDemo/ci/configure-outcomes.sh "$LOGIN" "$PAYMENT" "$SEARCH" "$PROFILE" "$SETTINGS"
+                    swift build --package-path source -c release
+                    cd source/Examples/JenkinsDemo
+                    xcodebuild build-for-testing -scheme FlakyTestDemo -destination 'platform=macOS' -derivedDataPath "$DEMO_DERIVED_DATA" -parallel-testing-enabled NO -quiet
+                '''
+            }
+        }
+
+        stage('Test') {
+            steps {
+                script {
+                    int status = sh(returnStatus: true, script: '''
+                        cd source/Examples/JenkinsDemo
+                        xcodebuild test-without-building -scheme FlakyTestDemo -destination 'platform=macOS' -derivedDataPath "$DEMO_DERIVED_DATA" -resultBundlePath "$WORKSPACE/reports/run.xcresult" -parallel-testing-enabled NO -quiet
+                    ''')
+                    sh '''
+                        source/.build/release/flaky-test-detector --format json reports/run.xcresult > reports/current-run.json
+                        python3 source/Examples/JenkinsDemo/ci/junit_report.py reports/current-run.json reports/junit.xml
+                        ditto -c -k --keepParent reports/run.xcresult reports/run.xcresult.zip
+                    '''
+                    archiveArtifacts artifacts: 'reports/run.xcresult.zip,reports/current-run.json,reports/junit.xml'
+                    junit 'reports/junit.xml'
+                    if (status != 0) {
+                        unstable("Xcode tests returned exit code ${status}; continuing to analyze the results.")
+                    }
+                }
+            }
+        }
+
+        stage('Analyze Flakiness') {
+            steps {
+                script {
+                    int current = env.BUILD_NUMBER.toInteger()
+                    for (int previous = Math.max(1, current - 9); previous < current; previous++) {
+                        copyArtifacts projectName: "/${env.JOB_NAME}",
+                            selector: specific(previous.toString()),
+                            filter: 'reports/run.xcresult.zip',
+                            target: "history/${previous}",
+                            flatten: true,
+                            optional: true
+                    }
+                }
+                sh '''
+                    set --
+                    previous=$((BUILD_NUMBER - 9))
+                    if [ "$previous" -lt 1 ]; then previous=1; fi
+                    while [ "$previous" -lt "$BUILD_NUMBER" ]; do
+                        directory="history/$previous"
+                        archive="$directory/run.xcresult.zip"
+                        if [ -f "$archive" ]; then
+                            ditto -x -k "$archive" "$directory"
+                            bundle="$directory/build-$previous.xcresult"
+                            mv "$directory/run.xcresult" "$bundle"
+                            set -- "$@" "$bundle"
+                        fi
+                        previous=$((previous + 1))
+                    done
+                    current="reports/build-$BUILD_NUMBER.xcresult"
+                    mv reports/run.xcresult "$current"
+                    set -- "$@" "$current"
+                    source/.build/release/flaky-test-detector "$@" > reports/flaky-report.txt
+                    source/.build/release/flaky-test-detector --format json "$@" > reports/flaky-report.json
+                    source/.build/release/flaky-test-detector --format html --html-stylesheet reports/flaky-report.css "$@" > reports/flaky-report.html
+                    cat reports/flaky-report.txt
+                '''
+                archiveArtifacts artifacts: 'reports/flaky-report.txt,reports/flaky-report.json,reports/flaky-report.html,reports/flaky-report.css'
+            }
+        }
+    }
+    post {
+        always {
+            sh '''
+                temp_root="${TMPDIR:-/tmp}"
+                case "${DEMO_DERIVED_DATA:-}" in
+                    "${temp_root%/}"/flaky-test-demo.*) rm -rf -- "$DEMO_DERIVED_DATA" ;;
+                esac
+            '''
+        }
+    }
+}
