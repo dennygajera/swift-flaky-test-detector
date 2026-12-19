@@ -13,3 +13,5 @@ jobs:
         run: swift test
       - name: Run example
         run: swift run flaky-test-detector Examples/test-results.json
+      - name: Run historical comparison example
+        run: swift run flaky-test-detector --baseline Examples/Comparison/baseline.json Examples/Comparison/current.json --format html --output .build/comparison-report.html

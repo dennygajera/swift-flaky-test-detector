@@ -45,6 +45,23 @@ public struct OutcomeCounts: Encodable {
 public struct TestGroupKey: Hashable {
     public let testID: String
     public let environment: TestEnvironment?
+
+    init(testID: String, environment: TestEnvironment?) {
+        self.testID = testID
+        self.environment = environment
+    }
+
+    init(result: TestResult, includeCommit: Bool) {
+        self.init(
+            testID: result.testID,
+            environment: result.environment?.groupingEnvironment(includeCommit: includeCommit)
+        )
+    }
+
+    func precedes(_ other: TestGroupKey) -> Bool {
+        if testID != other.testID { return testID < other.testID }
+        return (environment?.sortValues ?? []).lexicographicallyPrecedes(other.environment?.sortValues ?? [])
+    }
 }
 
 public struct TestSummary: Encodable {
@@ -116,10 +133,7 @@ public struct FlakinessAnalyzer {
 
     public func analyze(_ results: [TestResult]) -> AnalysisReport {
         let groups = Dictionary(grouping: results) { result in
-            TestGroupKey(
-                testID: result.testID,
-                environment: result.environment?.groupingEnvironment(includeCommit: groupByCommit)
-            )
+            TestGroupKey(result: result, includeCommit: groupByCommit)
         }
         let summaries = groups.map { key, attempts in
             let outcomes = OutcomeCounts(results: attempts)
@@ -137,10 +151,7 @@ public struct FlakinessAnalyzer {
         }
 
         let ordered = Classification.allCases.flatMap { classification in
-            summaries.filter { $0.classification == classification }.sorted { first, second in
-                if first.testID != second.testID { return first.testID < second.testID }
-                return (first.environment?.sortValues ?? []).lexicographicallyPrecedes(second.environment?.sortValues ?? [])
-            }
+            summaries.filter { $0.classification == classification }.sorted { $0.key.precedes($1.key) }
         }
         return AnalysisReport(
             minimumRuns: minimumRuns,

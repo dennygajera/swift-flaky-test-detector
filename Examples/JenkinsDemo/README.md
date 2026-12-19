@@ -60,10 +60,18 @@ Open a completed build and view **Test Result** for the individual XCTest outcom
 | `flaky-report.json` | Machine-readable historical report. |
 | `flaky-report.html` | Visual dashboard with classifications, rates, detailed tests and run history. |
 | `flaky-report.css` | Stylesheet for viewing the HTML report from Jenkins. |
+| `comparison-report.html` | Historical comparison dashboard with reliability trends, potential regressions, and execution performance. |
+| `comparison-report.json` | Machine-readable comparison report. |
+| `comparison-report.css` | Stylesheet for the historical comparison dashboard. |
+| `commit-sha.txt` | Checked-out revision for builds using SCM. |
 
 The **Analyze Flakiness** stage restores the archived Xcode bundles from the previous nine builds, including unstable builds, then passes the current and restored bundles to the Swift CLI. No Jenkins API calls are made by the detector.
 
 The report groups test attempts by their recorded execution environment. Use the same Mac and Xcode test configuration throughout the recording so that the deliberately changed Login outcomes belong to the same group.
+
+From the second completed build onward, Jenkins also compares the older half of the available result bundles with the newer half. At least four comparable builds are needed for two attempts in each period with the demo's single execution per test. For builds checked out from SCM the pipeline archives the commit SHA and supplies it to the comparison analyzer. Local demo checkbox changes are deliberately simulated outside the repository history.
+
+The comparison report uses the default reliability and performance thresholds. CI jobs can add `--fail-on-regression`, `--fail-on-deterioration` or `--fail-on-performance-regression` when they want those observations to fail a build. See the [comparison documentation](../../README.md#historical-comparison).
 
 ## Run the demo project locally
 

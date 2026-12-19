@@ -117,6 +117,75 @@ The default minimum is two completed attempts per group. Skips and expected fail
 
 An observed mixed outcome is a candidate for investigation. Compare runs of the same commit, test plan and environment to distinguish intermittent failures from code or configuration changes. More repetitions increase the amount of evidence.
 
+## Historical comparison
+
+Compare a baseline dataset with a current dataset using test identifiers and their recorded execution environments. This reveals changes in reliability and performance across revisions.
+
+```sh
+swift run flaky-test-detector --baseline Examples/Comparison/baseline.json Examples/Comparison/current.json --format html --output comparison.html
+```
+
+The included example reproduces these trends:
+
+| Test | Previous failure rate | Current failure rate | Change | Classification |
+| --- | ---: | ---: | ---: | --- |
+| Login | 2% | 35% | +33 pp | Deteriorating |
+| Payment | 40% | 5% | −35 pp | Improving |
+| Profile | 0% | 100% | +100 pp | Potential regression |
+| Search | 12% | 13% | +1 pp | Stable trend |
+| Logout | 25% | 0% | −25 pp | Potentially recovered |
+
+Repeat `--baseline <file>` to combine multiple historical inputs. Positional input files form the current dataset. Comparison groups match on test identity, device, OS, configuration and other recorded environment fields across commits. A test appearing only in a changed environment is reported as a new or missing group. If `--group-by-commit` is enabled, the baseline and current stability summaries still separate revisions, while trend comparisons match across revisions.
+
+### Trend classification
+
+Failure-rate change is measured in percentage points (current rate minus previous rate). The default threshold is 5 pp, configurable with `--failure-rate-threshold`. Both periods must have at least `--min-runs` completed attempts for a reliability trend.
+
+| Trend | Criteria |
+| --- | --- |
+| Newly failing | Previously zero failures, now at least one failure |
+| Deteriorating | Failure rate increases by at least the threshold |
+| Potentially recovered | Previously at least one failure, now zero failures |
+| Improving | Failure rate decreases by at least the threshold |
+| Stable trend | Failure-rate change is below the threshold |
+| New test / missing test | The matching test/environment group is absent from one period |
+| Insufficient data | Too few completed attempts in either period |
+
+New failures and recoveries take precedence over the percentage-point threshold.
+
+### Potential regressions
+
+A previously consistently passing group that becomes consistently failing in the current period is flagged as a potential regression. The report provides the first observed failure timestamp when all passing baseline and failing current attempts have timestamps and the baseline strictly precedes the current failures. When the earliest failure identifies one unambiguous commit SHA, the report includes that SHA. The failing revision is an observation for investigation.
+
+For native Xcode bundles, attach the known revision of each input:
+
+```sh
+swift run flaky-test-detector --baseline-commit-sha abc123 previous.xcresult --baseline-commit-sha def456 previous-2.xcresult --commit-sha ghi789 current.xcresult --commit-sha jkl012 current-2.xcresult --format json
+```
+
+The comparison JSON includes the baseline and current stability summaries, per-group previous and current outcome counts and failure rates, `failureRateChange` in percentage points, `trend`, optional `regression` evidence, observed commit lists, and performance statistics.
+
+### Performance comparison
+
+The detector calculates median and empirical nearest-rank P95 durations from completed attempts with recorded nonnegative durations. Each period needs at least `--min-runs` duration samples. The report includes sample counts, both duration statistics and their percentage changes.
+
+The default performance threshold is 20%, configurable with `--performance-threshold`. An increase in either median or P95 meeting the threshold flags a performance regression. A decrease meeting the threshold indicates improving performance when neither metric deteriorates. Relative changes from a zero-duration baseline are unavailable unless both values are zero.
+
+### Comparison gates in CI
+
+```sh
+swift run flaky-test-detector --baseline previous.json current.json --failure-rate-threshold 10 --performance-threshold 25 --fail-on-regression --fail-on-deterioration --fail-on-performance-regression --format json --output comparison.json
+```
+
+| Flag | Failure condition |
+| --- | --- |
+| `--fail-on-regression` | A potential functional regression is detected |
+| `--fail-on-deterioration` | A newly failing or deteriorating test group is detected |
+| `--fail-on-performance-regression` | Median or P95 duration increases at or above the configured threshold |
+| `--fail-on-flaky` | Flakiness is detected in the current dataset's stability report |
+
+The report is written before an enabled CI gate returns exit code 1. Ordinary analysis without a baseline retains its existing behavior.
+
 ## CI usage
 
 To generate a machine-readable report and flag any observed flaky tests:
@@ -128,7 +197,7 @@ swift run flaky-test-detector --min-runs 3 --format json --fail-on-flaky run-1.j
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Analysis succeeded. |
-| 1 | Flaky tests detected when `--fail-on-flaky` is enabled. |
+| 1 | An enabled CI failure condition was detected. |
 | 2 | Invalid input or error reading results. |
 
 JSON output includes aggregate and per-group outcome counts, unique test count, environment metadata, observed commits, first and last recorded execution timestamps, average duration in seconds, classifications and the configured minimum. Rates are omitted when no pass or failure is present. Classification counts represent test groups.
@@ -160,4 +229,4 @@ Try the [five-test Jenkins demo](Examples/JenkinsDemo/README.md) to see a real b
 swift test
 ```
 
-The package separates the Codable test result model, result import, flakiness analysis, and CLI. GitHub Actions builds and tests the package on macOS. Tests cover invalid inputs, different environments and commits, duplicate paths, exit codes, HTML escaping, stylesheet paths, a 100,000-attempt dataset, and sanitized exports from actual Xcode runs.
+The package separates result import, environment-aware flakiness analysis, trend classification, regression detection, performance analysis, report generation and the CLI. GitHub Actions builds and tests the package on macOS. Tests cover invalid inputs, different environments and commits, duplicate paths, exit codes, HTML escaping, stylesheet paths, a 100,000-attempt dataset, real Xcode exports, comparison thresholds, missing tests, performance percentiles and regression timestamp ordering.

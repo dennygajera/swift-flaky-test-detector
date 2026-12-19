@@ -23,6 +23,7 @@ pipeline {
                 dir('source') {
                     script {
                         if (params.LOCAL_SOURCE_PATH?.trim()) {
+                            env.DEMO_COMMIT_SHA = ''
                             withEnv(["DEMO_SOURCE=${params.LOCAL_SOURCE_PATH}"]) {
                                 sh '''
                                     test -f "$DEMO_SOURCE/Examples/JenkinsDemo/Package.swift"
@@ -38,6 +39,7 @@ pipeline {
                             }
                         } else {
                             checkout scm
+                            env.DEMO_COMMIT_SHA = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
                         }
                     }
                 }
@@ -73,8 +75,11 @@ pipeline {
                         source/.build/release/flaky-test-detector --format json reports/run.xcresult > reports/current-run.json
                         python3 source/Examples/JenkinsDemo/ci/junit_report.py reports/current-run.json reports/junit.xml
                         ditto -c -k --keepParent reports/run.xcresult reports/run.xcresult.zip
+                        if [ -n "${DEMO_COMMIT_SHA:-}" ]; then
+                            printf '%s\n' "$DEMO_COMMIT_SHA" > reports/commit-sha.txt
+                        fi
                     '''
-                    archiveArtifacts artifacts: 'reports/run.xcresult.zip,reports/current-run.json,reports/junit.xml'
+                    archiveArtifacts artifacts: 'reports/run.xcresult.zip,reports/current-run.json,reports/junit.xml,reports/commit-sha.txt'
                     junit 'reports/junit.xml'
                     if (status != 0) {
                         unstable("Xcode tests returned exit code ${status}; continuing to analyze the results.")
@@ -90,7 +95,7 @@ pipeline {
                     for (int previous = Math.max(1, current - 9); previous < current; previous++) {
                         copyArtifacts projectName: "/${env.JOB_NAME}",
                             selector: specific(previous.toString()),
-                            filter: 'reports/run.xcresult.zip',
+                            filter: 'reports/run.xcresult.zip,reports/commit-sha.txt',
                             target: "history/${previous}",
                             flatten: true,
                             optional: true
@@ -118,8 +123,36 @@ pipeline {
                     source/.build/release/flaky-test-detector --format json "$@" > reports/flaky-report.json
                     source/.build/release/flaky-test-detector --format html --html-stylesheet reports/flaky-report.css --output reports/flaky-report.html "$@"
                     cat reports/flaky-report.txt
+
+                    # Compare the older half of the available completed builds
+                    # with the newer half, keeping the original history report.
+                    total=$#
+                    if [ "$total" -ge 2 ]; then
+                        baseline_count=$((total / 2))
+                        index=0
+                        while [ "$index" -lt "$total" ]; do
+                            bundle=$1
+                            shift
+                            commit_file="$(dirname "$bundle")/commit-sha.txt"
+                            if [ -s "$commit_file" ]; then
+                                sha=$(cat "$commit_file")
+                                if [ "$index" -lt "$baseline_count" ]; then
+                                    set -- "$@" --baseline-commit-sha "$sha" "$bundle"
+                                else
+                                    set -- "$@" --commit-sha "$sha" "$bundle"
+                                fi
+                            elif [ "$index" -lt "$baseline_count" ]; then
+                                set -- "$@" --baseline "$bundle"
+                            else
+                                set -- "$@" "$bundle"
+                            fi
+                            index=$((index + 1))
+                        done
+                        source/.build/release/flaky-test-detector --format json --output reports/comparison-report.json "$@"
+                        source/.build/release/flaky-test-detector --format html --html-stylesheet reports/comparison-report.css --output reports/comparison-report.html "$@"
+                    fi
                 '''
-                archiveArtifacts artifacts: 'reports/flaky-report.txt,reports/flaky-report.json,reports/flaky-report.html,reports/flaky-report.css'
+                archiveArtifacts artifacts: 'reports/flaky-report.txt,reports/flaky-report.json,reports/flaky-report.html,reports/flaky-report.css,reports/comparison-report.*'
             }
         }
     }

@@ -14,11 +14,7 @@ struct HTMLReportInput {
 enum HTMLReport {
     static func render(_ report: AnalysisReport, inputs: [HTMLReportInput], stylesheetName: String?) -> String {
         let outcomes = report.outcomes
-        let linkCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "#?%"))
-        let style = stylesheetName.map {
-            "<link rel=\"stylesheet\" href=\"\(escape($0.addingPercentEncoding(withAllowedCharacters: linkCharacters) ?? $0))\">"
-        }
-            ?? "<style>\(stylesheet)</style>"
+        let style = styleTag(stylesheetName: stylesheetName, stylesheet: stylesheet)
         let flakyTests = report.flakyCount
         let consistentlyPassing = report.count(.consistentlyPassing)
         let notice: String
@@ -107,7 +103,14 @@ enum HTMLReport {
         """
     }
 
-    private static func metric(_ label: String, _ value: String, _ caption: String, tone: String = "") -> String {
+    static func styleTag(stylesheetName: String?, stylesheet: String) -> String {
+        let linkCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "#?%"))
+        return stylesheetName.map {
+            "<link rel=\"stylesheet\" href=\"\(escape($0.addingPercentEncoding(withAllowedCharacters: linkCharacters) ?? $0))\">"
+        } ?? "<style>\(stylesheet)</style>"
+    }
+
+    static func metric(_ label: String, _ value: String, _ caption: String, tone: String = "") -> String {
         """
         <article class="metric">
           <span class="metric-label">\(label)</span>
@@ -150,7 +153,13 @@ enum HTMLReport {
     }
 
     private static func testLabel(_ test: TestSummary) -> String {
-        let identifier = test.testID
+        let label = testLabel(test.testID, environment: test.environment)
+        let commits = test.environment?.commitSHA == nil && !test.observedCommits.isEmpty
+            ? "<span class=\"suite-name\">Observed commits: \(escape(test.observedCommits.joined(separator: ", ")))</span>" : ""
+        return label + commits
+    }
+
+    static func testLabel(_ identifier: String, environment: TestEnvironment?) -> String {
         let label: String
         if let separator = identifier.lastIndex(of: "/") {
             let name = String(identifier[identifier.index(after: separator)...])
@@ -159,10 +168,8 @@ enum HTMLReport {
         } else {
             label = "<span class=\"test-name\">\(escape(identifier))</span>"
         }
-        let environment = test.environment.map { escape($0.label) } ?? "Environment not recorded"
-        let commits = test.environment?.commitSHA == nil && !test.observedCommits.isEmpty
-            ? "<span class=\"suite-name\">Observed commits: \(escape(test.observedCommits.joined(separator: ", ")))</span>" : ""
-        return label + "<span class=\"environment-name\">\(environment)</span>" + commits
+        let environmentName = environment.map { escape($0.label) } ?? "Environment not recorded"
+        return label + "<span class=\"environment-name\">\(environmentName)</span>"
     }
 
     private static func inputHistory(_ report: AnalysisReport, inputs: [HTMLReportInput]) -> String {
@@ -215,11 +222,11 @@ enum HTMLReport {
         return "<progress class=\"bar \(kind)\" value=\"\(value)\" max=\"100\" aria-label=\"\(label): \(rate(value))\"></progress>"
     }
 
-    private static func rate(_ value: Double?) -> String {
+    static func rate(_ value: Double?) -> String {
         value.map { String(format: "%.1f%%", locale: Locale(identifier: "en_US_POSIX"), $0) } ?? "—"
     }
 
-    private static func escape(_ value: String) -> String {
+    static func escape(_ value: String) -> String {
         value.replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
