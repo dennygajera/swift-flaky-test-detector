@@ -1,6 +1,26 @@
 # Swift Flaky Test Detector
 
+![CI](https://github.com/dennygajera/swift-flaky-test-detector/actions/workflows/ci.yml/badge.svg)
+![Swift](https://img.shields.io/badge/Swift-5.9+-orange)
+![License](https://img.shields.io/badge/License-MIT-green)
+![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux-blue)
+
 A Swift command-line tool for investigating test stability across repeated test executions. It aggregates results from JSON histories and Xcode test result bundles, identifies intermittent failures, and produces reports you can use locally or in CI.
+
+## Dashboard Preview
+
+Visualise test stability, failure rates and execution
+history across multiple test runs.
+
+![Dashboard](docs/images/dashboard.png)
+
+### Flaky Test Detection
+
+![Flaky Tests](docs/images/flaky-tests.png)
+
+### Execution History
+
+![Execution History](docs/images/execution-history.png)
 
 ## Quick start
 
